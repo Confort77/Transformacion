@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Transformación"/>
+<meta name="theme-color" content="#0a0a0a"/>
+<title>Transformación Total — David</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Bebas+Neue&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;background:#0a0a0a;color:#e5e7eb;font-family:'DM Sans',sans-serif;}
+#app{height:100vh;display:flex;flex-direction:column;max-width:680px;margin:0 auto;position:relative;}
+#content{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:80px;}
+::-webkit-scrollbar{width:3px}::-webkit-scrollbar-thumb{background:#1f1f1f;border-radius:2px}
+input,textarea,button,select{font-family:'DM Sans',sans-serif;-webkit-appearance:none;}
+input[type=number]::-webkit-inner-spin-button{opacity:.3}
+input:focus,textarea:focus{outline:none;}
+.card{background:#111;border:1px solid #1f1f1f;border-radius:14px;padding:16px;margin-bottom:12px;}
+.hdr{background:#0d0d0d;border-bottom:1px solid #1a1a1a;padding:18px 16px 14px;flex-shrink:0;}
+.hdr-label{font-size:10px;letter-spacing:.15em;font-weight:700;margin-bottom:2px;}
+.hdr-title{font-family:'Bebas Neue',sans-serif;font-size:32px;letter-spacing:.04em;line-height:1.1;}
+.btn-green{background:#4ade80;border:none;border-radius:12px;padding:14px;font-family:'Bebas Neue',sans-serif;font-size:18px;color:#0a0a0a;cursor:pointer;letter-spacing:.05em;width:100%;margin-bottom:12px;}
+.btn-cancel{background:#1a1a1a;border:none;border-radius:10px;padding:14px;color:#9ca3af;font-size:14px;cursor:pointer;flex:1;}
+.tab-sub{background:none;border:none;cursor:pointer;padding:8px 14px;font-size:12px;font-weight:500;border-bottom:2px solid transparent;color:#6b7280;transition:all .2s;}
+.tab-sub.active{color:#4ade80;border-bottom-color:#4ade80;}
+.ex-row{background:#111;border:1px solid #1a1a1a;border-radius:12px;padding:13px 14px;margin-bottom:8px;cursor:pointer;transition:background .15s;}
+.ex-row:active{background:#161616;}
+.modal-overlay{position:fixed;inset:0;background:#000c;z-index:200;display:flex;align-items:flex-end;}
+.modal-box{background:#111;border-radius:20px 20px 0 0;padding:24px 20px 40px;width:100%;max-width:680px;margin:0 auto;}
+.field{width:100%;background:#0a0a0a;border:1px solid #2a2a2a;border-radius:10px;padding:12px 14px;color:#e5e7eb;font-size:14px;margin-bottom:10px;}
+.nav-bar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:680px;background:#0d0d0d;border-top:1px solid #1a1a1a;display:flex;z-index:100;}
+.nav-btn{flex:1;background:none;border:none;cursor:pointer;padding:10px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;}
+.nav-icon{font-size:18px;transition:opacity .2s;}
+.nav-label{font-size:9px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;}
+.nav-dot{width:18px;height:2px;background:#4ade80;border-radius:1px;margin-top:1px;}
+.pbar-wrap{height:6px;background:#1a1a1a;border-radius:99px;overflow:hidden;}
+.pbar-fill{height:100%;border-radius:99px;transition:width .5s ease;}
+.meal-row{background:#111;border:1px solid #1f1f1f;border-radius:14px;padding:14px 16px;margin-bottom:10px;}
+.meal-check{font-size:24px;cursor:pointer;margin-left:10px;user-select:none;}
+.stat-box{background:#0d0d0d;border-radius:10px;padding:12px 14px;}
+.stat-label{font-size:10px;color:#4b5563;margin-bottom:2px;}
+.stat-val{font-family:'Bebas Neue',sans-serif;font-size:22px;}
+.seg-bar{height:7px;background:#1a1a1a;border-radius:99px;overflow:hidden;margin:4px 0;}
+.seg-fill{height:100%;border-radius:99px;}
+.habit-item{font-size:12px;color:#6b7280;padding:7px 0 7px 12px;border-left:2px solid #1f2f1f;margin-bottom:6px;line-height:1.5;}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="content"></div>
+  <nav class="nav-bar" id="navbar"></nav>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+// CONSTANTES
+// ═══════════════════════════════════════════
+const USER = {
+  nombre:'David', pesoInicio:102, pesoObjetivo:89,
+  calorias:3072, prot_g:214, carbo_g:185, grasa_g:92,
+  tdee:3422, tmb:2113, inbodyScore:86,
+  masaMagra:75.7, masaMuscular:44.8, pctGrasaActual:25.7
+};
+
+const NAV = [
+  {id:'home',icon:'⊕',label:'Hoy'},
+  {id:'registro',icon:'◎',label:'Registro'},
+  {id:'comidas',icon:'◑',label:'Comidas'},
+  {id:'plan',icon:'≡',label:'Plan'},
+  {id:'stats',icon:'◈',label:'Stats'},
+];
+
+const DIAS = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+
+const RUTINAS = {
+  Lunes:{label:'PECHO + TRÍCEPS',tipo:'fuerza',cardio:'15 min HIIT bicicleta (30s sprint / 30s descanso)',ejercicios:[
+    {n:'Press banca con barra',s:'4',r:'8–10',d:'90s',tip:'Escápulas retraídas y juntas todo el tiempo'},
+    {n:'Press inclinado mancuernas',s:'3',r:'10–12',d:'75s',tip:'Codos a 45° del torso, no abiertos'},
+    {n:'Aperturas en polea baja',s:'3',r:'12–15',d:'60s',tip:'Siente el estiramiento en pecho'},
+    {n:'Fondos en paralelas',s:'3',r:'8–12',d:'75s',tip:'Inclínate al frente para pecho'},
+    {n:'Extensiones tríceps polea',s:'3',r:'12–15',d:'60s',tip:'Codo fijo, solo antebrazo'},
+    {n:'Press francés mancuerna',s:'3',r:'10–12',d:'60s',tip:'No abras codos al bajar'},
+  ]},
+  Martes:{label:'ESPALDA + BÍCEPS',tipo:'fuerza',cardio:'20 min caminata rápida inclinada 8–10%',ejercicios:[
+    {n:'Dominadas / Jalón al pecho',s:'4',r:'6–10',d:'90s',tip:'Pecho al frente, escápulas hacia abajo'},
+    {n:'Remo con barra',s:'4',r:'8–10',d:'90s',tip:'Tira desde codo, no desde manos'},
+    {n:'Remo en polea sentado',s:'3',r:'12–15',d:'75s',tip:'Contrae escápulas al final del movimiento'},
+    {n:'Pullover en polea',s:'3',r:'12–15',d:'60s',tip:'Mantén brazos semi-extendidos'},
+    {n:'Curl bíceps con barra',s:'3',r:'10–12',d:'60s',tip:'Sin balanceo de torso'},
+    {n:'Curl martillo mancuernas',s:'3',r:'10–12',d:'60s',tip:'Trabaja braquial y braquiorradial'},
+  ]},
+  Miércoles:{label:'PIERNAS',tipo:'fuerza',cardio:'15 min caminata moderada post-entreno',ejercicios:[
+    {n:'Sentadilla con barra',s:'4',r:'8–10',d:'120s',tip:'Rodillas alineadas con pies, espalda neutral'},
+    {n:'Prensa de piernas',s:'3',r:'10–12',d:'90s',tip:'No bloquees rodillas al extender'},
+    {n:'Extensión de cuádriceps',s:'3',r:'12–15',d:'60s',tip:'Contracción máxima arriba, baja controlado'},
+    {n:'Curl femoral acostado',s:'3',r:'12–15',d:'60s',tip:'Caderas pegadas al banco'},
+    {n:'Hip thrust con barra',s:'4',r:'10–12',d:'90s',tip:'Glúteo contraído al tope, no lumbar'},
+    {n:'Pantorrillas de pie',s:'4',r:'15–20',d:'45s',tip:'Pausa arriba y abajo para mayor rango'},
+  ]},
+  Jueves:{label:'HOMBROS + CORE',tipo:'fuerza',cardio:'20 min LISS elíptica o caminata constante',ejercicios:[
+    {n:'Press militar con barra',s:'4',r:'8–10',d:'90s',tip:'Core activo, no hiperextiendas lumbar'},
+    {n:'Elevaciones laterales',s:'4',r:'12–15',d:'60s',tip:'Codo ligeramente doblado, sin trampa'},
+    {n:'Pájaro (elevación posterior)',s:'3',r:'12–15',d:'60s',tip:'Torso casi horizontal, control total'},
+    {n:'Face pulls en polea',s:'3',r:'15–20',d:'60s',tip:'Fundamental para salud del manguito'},
+    {n:'Plancha frontal',s:'3',r:'45–60s',d:'45s',tip:'Glúteos y core apretados'},
+    {n:'Dead bug',s:'3',r:'10 c/lado',d:'45s',tip:'Lumbar pegada al suelo siempre'},
+    {n:'Ab wheel',s:'3',r:'8–12',d:'60s',tip:'Desde rodillas si es necesario'},
+  ]},
+  Viernes:{label:'FULL BODY + CARDIO',tipo:'mixto',cardio:'25–30 min zona 2 (ritmo en que puedes hablar)',ejercicios:[
+    {n:'Peso muerto convencional',s:'4',r:'6–8',d:'120s',tip:'El movimiento más completo que existe'},
+    {n:'Press inclinado mancuernas',s:'3',r:'10–12',d:'75s',tip:'Repaso pecho de la semana'},
+    {n:'Jalón polea al pecho',s:'3',r:'10–12',d:'75s',tip:'Repaso espalda de la semana'},
+    {n:'Zancadas con mancuernas',s:'3',r:'10 c/p',d:'60s',tip:'Paso amplio, rodilla trasera cerca al suelo'},
+    {n:'Curl + Press hombros',s:'3',r:'10–12',d:'60s',tip:'Ejercicio compuesto funcional'},
+  ]},
+  Sábado:{label:'DESCANSO ACTIVO',tipo:'descanso',cardio:'',ejercicios:[]},
+  Domingo:{label:'DESCANSO TOTAL',tipo:'descanso',cardio:'',ejercicios:[]},
+};
+
+const COMIDAS = [
+  {id:'desayuno',hora:'7:00',nombre:'Desayuno',ejemplo:'3 huevos + avena 80g + fruta + café negro',p:30,c:55,g:15},
+  {id:'snack1',hora:'10:00',nombre:'Snack AM',ejemplo:'Yogur griego 200g + nueces 20g + arándanos',p:18,c:20,g:10},
+  {id:'almuerzo',hora:'13:00',nombre:'Almuerzo',ejemplo:'Pechuga 180g + arroz integral 150g + ensalada',p:45,c:55,g:12},
+  {id:'preE',hora:'16:30',nombre:'Pre-entreno',ejemplo:'Plátano + whey 30g en agua',p:26,c:30,g:2},
+  {id:'cena',hora:'19:30',nombre:'Cena',ejemplo:'Salmón 200g + batata 200g + brócoli al vapor',p:42,c:40,g:12},
+  {id:'snack2',hora:'21:30',nombre:'Snack nocturno',ejemplo:'Requesón 150g o caseína 30g',p:20,c:5,g:3},
+];
+
+// ═══════════════════════════════════════════
+// STORAGE
+// ═══════════════════════════════════════════
+const SK = 'trafo_david_v2';
+let DB = {};
+try{ DB = JSON.parse(localStorage.getItem(SK)||'{}'); }catch{}
+function save(){ try{ localStorage.setItem(SK, JSON.stringify(DB)); }catch{} }
+function todayKey(){ return new Date().toISOString().slice(0,10); }
+function dayData(){ return DB[todayKey()]||{}; }
+function updateDay(obj){
+  DB[todayKey()] = Object.assign({}, DB[todayKey()]||{}, obj);
+  save();
+}
+
+// ═══════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════
+let activeView = 'home';
+let planSubTab = 'entreno';
+let activeDia = DIAS[new Date().getDay()===0?6:new Date().getDay()-1];
+let exExpanded = null;
+let modalOpen = false;
+let modalForm = {};
+
+// ═══════════════════════════════════════════
+// HELPERS HTML
+// ═══════════════════════════════════════════
+function pct(v,mx){ return Math.min(Math.round((v/mx)*100),100); }
+
+function progressBar(val,max,color,h=6){
+  return `<div class="pbar-wrap" style="height:${h}px"><div class="pbar-fill" style="width:${pct(val,max)}%;background:${color};height:${h}px"></div></div>`;
+}
+
+function svgRing(value, max, color, label, unit='g', size=72){
+  const r = size/2 - 6;
+  const circ = 2*Math.PI*r;
+  const filled = (Math.min(value,max)/max)*circ;
+  const fs = size*0.18; const fss = size*0.12;
+  return `<div style="display:flex;flex-direction:column;align-items:center;gap:4px">
+    <svg width="${size}" height="${size}">
+      <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="#1f1f1f" stroke-width="5"/>
+      <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${color}" stroke-width="5"
+        stroke-dasharray="${filled} ${circ}" stroke-linecap="round"
+        transform="rotate(-90 ${size/2} ${size/2})"/>
+      <text x="${size/2}" y="${size/2-4}" text-anchor="middle" fill="#e5e7eb" font-size="${fs}" font-family="'Bebas Neue',sans-serif">${value}</text>
+      <text x="${size/2}" y="${size/2+10}" text-anchor="middle" fill="#6b7280" font-size="${fss}">${unit}</text>
+    </svg>
+    <div style="font-size:11px;color:#6b7280">${label}</div>
+  </div>`;
+}
+
+function miniChart(pesos){
+  if(pesos.length < 2) return '';
+  const mn = Math.min(...pesos.map(p=>p.v))-0.5;
+  const mx = Math.max(...pesos.map(p=>p.v))+0.5;
+  const pts = pesos.map((p,i)=>({
+    x: (i/(pesos.length-1))*290+5,
+    y: 55-((p.v-mn)/(mx-mn))*50
+  }));
+  const path = pts.map((p,i)=>`${i===0?'M':'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+  const last = pts[pts.length-1];
+  return `<svg width="100%" height="60" viewBox="0 0 300 60" preserveAspectRatio="none">
+    <path d="${path}" fill="none" stroke="#4ade80" stroke-width="2" stroke-linejoin="round"/>
+    ${pts.map(p=>`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3" fill="#4ade80"/>`).join('')}
+    <text x="${last.x}" y="${(last.y-8).toFixed(1)}" text-anchor="middle" fill="#4ade80" font-size="9">${pesos[pesos.length-1].v}</text>
+  </svg>`;
+}
+
+// ═══════════════════════════════════════════
+// VISTAS
+// ═══════════════════════════════════════════
+function viewHoy(){
+  const d = dayData();
+  const peso = d.peso||'';
+  const energia = d.energia||0;
+  const agua = d.agua||0;
+  const entreno = d.entreno||false;
+  const nota = d.nota||'';
+  const comidasH = d.comidas||{};
+  const kcalH = Object.values(comidasH).filter(c=>c.consumida).reduce((s,c)=>s+(c.kcal||0),0);
+  const protH = Object.values(comidasH).filter(c=>c.consumida).reduce((s,c)=>s+(c.prot||0),0);
+
+  const allPesos = Object.entries(DB).filter(([,v])=>v.peso&&!isNaN(parseFloat(v.peso)))
+    .sort(([a],[b])=>a.localeCompare(b)).slice(-14)
+    .map(([k,v])=>({f:k.slice(5),v:parseFloat(v.peso)}));
+
+  const diaHoy = DIAS[new Date().getDay()===0?6:new Date().getDay()-1];
+  const rutHoy = RUTINAS[diaHoy];
+  const tc = {fuerza:'#4ade80',mixto:'#818cf8',descanso:'#6b7280'};
+
+  const pesoInfo = peso
+    ? `<div style="margin-top:8px;font-size:12px;color:${parseFloat(peso)<USER.pesoInicio?'#4ade80':'#f97316'}">
+        ${parseFloat(peso)<USER.pesoInicio?`↓ ${(USER.pesoInicio-parseFloat(peso)).toFixed(1)} kg desde inicio`:`↑ ${(parseFloat(peso)-USER.pesoInicio).toFixed(1)} kg sobre inicio`}
+       </div>` : '';
+
+  return `
+  <div class="hdr">
+    <div class="hdr-label" style="color:#4ade80">HOY · ${new Date().toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'short'}).toUpperCase()}</div>
+    <div class="hdr-title">BUEN DÍA,<br><span style="color:#4ade80">${USER.nombre.toUpperCase()}</span></div>
+  </div>
+  <div style="padding:14px 14px 0">
+
+    <div class="card">
+      <div style="font-size:10px;color:#6b7280;text-transform:uppercase;letter-spacing:.1em;margin-bottom:10px">Peso de hoy</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <input type="number" step="0.1" placeholder="102.0" value="${peso}"
+          oninput="updateDay({peso:this.value});rerender()"
+          style="flex:1;background:#0a0a0a;border:1px solid #2a2a2a;border-radius:10px;padding:12px 14px;color:#e5e7eb;font-size:22px;font-family:'Bebas Neue',sans-serif;letter-spacing:.05em"/>
+        <span style="font-size:14px;color:#6b7280">kg</span>
+      </div>
+      ${pesoInfo}
+    </div>
+
+    ${allPesos.length>=2?`<div class="card">
+      <div style="font-size:10px;color:#6b7280;text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px">Evolución de peso</div>
+      ${miniChart(allPesos)}
+    </div>`:''}
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div style="font-size:10px;color:#6b7280;text-transform:uppercase;letter-spacing:.1em">Calorías de hoy</div>
+        <div style="font-size:12px;color:${kcalH>USER.calorias?'#f97316':'#4ade80'}">${kcalH} / ${USER.calorias} kcal</div>
+      </div>
+      ${progressBar(kcalH,USER.calorias,kcalH>USER.calorias?'#f97316':'#4ade80',8)}
+      <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:11px;color:#4b5563">
+        <span>Restante: ${Math.max(0,USER.calorias-kcalH)} kcal</span>
+        <span>Proteína: ${protH}g / ${USER.prot_g}g</span>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px">
+      <div class="card" style="padding:12px 10px">
+        <div style="font-size:10px;color:#6b7280;margin-bottom:6px">Energía</div>
+        <div style="display:flex;gap:3px;justify-content:center;margin-bottom:4px">
+          ${[1,2,3,4,5].map(i=>`<div onclick="updateDay({energia:${i}});rerender()" style="width:18px;height:18px;border-radius:4px;background:${i<=energia?'#fbbf24':'#1a1a1a'};cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:10px">${i<=energia?'⚡':''}</div>`).join('')}
+        </div>
+        <div style="font-size:10px;color:#6b7280;text-align:center">${energia}/5</div>
+      </div>
+      <div class="card" style="padding:12px 10px">
+        <div style="font-size:10px;color:#6b7280;margin-bottom:4px">Agua (L)</div>
+        <div style="display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:4px">
+          <button onclick="updateDay({agua:Math.max(0,${agua}-0.25)});rerender()" style="background:#1a1a1a;border:none;color:#e5e7eb;border-radius:6px;width:24px;height:24px;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center">−</button>
+          <span style="font-family:'Bebas Neue';font-size:20px;color:#60a5fa">${agua.toFixed(2).replace('.',',')}</span>
+          <button onclick="updateDay({agua:parseFloat((${agua}+0.25).toFixed(2))});rerender()" style="background:#1a1a1a;border:none;color:#e5e7eb;border-radius:6px;width:24px;height:24px;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center">+</button>
+        </div>
+        ${progressBar(agua,3.75,'#60a5fa',4)}
+      </div>
+      <div class="card" style="padding:12px 10px;cursor:pointer" onclick="updateDay({entreno:${!entreno}});rerender()">
+        <div style="font-size:10px;color:#6b7280;margin-bottom:6px">Entrené</div>
+        <div style="font-size:26px;text-align:center">${entreno?'✅':'⬜'}</div>
+        <div style="font-size:10px;color:${entreno?'#4ade80':'#4b5563'};text-align:center">${entreno?'¡Listo!':'Toca'}</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-size:10px;color:#6b7280;text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px">Rutina de hoy — ${diaHoy}</div>
+      <div style="font-family:'Bebas Neue';font-size:18px;color:${tc[rutHoy.tipo]};margin-bottom:${rutHoy.ejercicios.length?'10px':'0'}">${rutHoy.label}</div>
+      ${rutHoy.ejercicios.slice(0,3).map((e,i)=>`<div style="font-size:12px;color:#9ca3af;padding:5px 0;border-bottom:${i<2?'1px solid #1a1a1a':'none'}">${e.n} <span style="color:#4b5563">· ${e.s}×${e.r}</span></div>`).join('')}
+      ${rutHoy.ejercicios.length>3?`<div style="font-size:11px;color:#374151;margin-top:6px">+${rutHoy.ejercicios.length-3} más en Plan ≡</div>`:''}
+    </div>
+
+    <div class="card">
+      <div style="font-size:10px;color:#6b7280;text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px">Nota del día</div>
+      <textarea placeholder="¿Cómo te sentiste? ¿Algo que destacar?" rows="3"
+        oninput="updateDay({nota:this.value})"
+        style="width:100%;background:#0a0a0a;border:1px solid #1f1f1f;border-radius:10px;padding:10px 12px;color:#9ca3af;font-size:13px;resize:none;line-height:1.6">${nota}</textarea>
+    </div>
+  </div>`;
+}
+
+function viewRegistro(){
+  const regs = Object.entries(DB).filter(([,v])=>v.peso)
+    .sort(([a],[b])=>b.localeCompare(a)).slice(0,30);
+  const pesoAct = regs.length ? parseFloat(regs[0][1].peso) : USER.pesoInicio;
+  const kgP = USER.pesoInicio - pesoAct;
+  const avPct = Math.max(0,Math.min(100,(kgP/(USER.pesoInicio-USER.pesoObjetivo))*100));
+
+  return `
+  <div class="hdr">
+    <div class="hdr-label" style="color:#f97316">HISTORIAL DE PESO</div>
+    <div class="hdr-title">REGISTRO</div>
+  </div>
+  <div style="padding:14px 14px 0">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;margin-bottom:10px">
+        <div><div style="font-size:10px;color:#6b7280;margin-bottom:2px">PESO ACTUAL</div>
+          <div style="font-family:'Bebas Neue';font-size:32px;color:#f97316">${pesoAct} <span style="font-size:14px;color:#6b7280">kg</span></div></div>
+        <div style="text-align:right"><div style="font-size:10px;color:#6b7280;margin-bottom:2px">OBJETIVO</div>
+          <div style="font-family:'Bebas Neue';font-size:32px;color:#4ade80">${USER.pesoObjetivo} <span style="font-size:14px;color:#6b7280">kg</span></div></div>
+      </div>
+      ${progressBar(Math.max(0,kgP),USER.pesoInicio-USER.pesoObjetivo,'#4ade80',10)}
+      <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:11px">
+        <span style="color:${kgP>0?'#4ade80':'#f97316'}">${kgP>0?`↓ ${kgP.toFixed(1)} kg perdidos`:`↑ ${Math.abs(kgP).toFixed(1)} kg sobre inicio`}</span>
+        <span style="color:#6b7280">${avPct.toFixed(0)}% del objetivo</span>
+      </div>
+    </div>
+
+    <button class="btn-green" onclick="openModal()">+ REGISTRAR PESO</button>
+
+    ${regs.length===0
+      ? `<div style="text-align:center;padding:40px;color:#4b5563;font-size:14px">Aún no hay registros. ¡Empieza hoy!</div>`
+      : regs.map(([fecha,val],i)=>{
+          const prev = regs[i+1];
+          const diff = prev ? (parseFloat(val.peso)-parseFloat(prev[1].peso)).toFixed(1) : null;
+          return `<div class="card" style="margin-bottom:8px">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div>
+                <div style="font-size:11px;color:#4b5563">${fecha}</div>
+                <div style="font-family:'Bebas Neue';font-size:26px">${parseFloat(val.peso).toFixed(1)} kg</div>
+                ${val.pctGrasa?`<div style="font-size:11px;color:#f97316">Grasa: ${val.pctGrasa}%</div>`:''}
+              </div>
+              ${diff!==null?`<div style="font-family:'Bebas Neue';font-size:22px;color:${parseFloat(diff)<=0?'#4ade80':'#f97316'}">${parseFloat(diff)>0?'+':''}${diff}</div>`:''}
+            </div>
+            ${val.nota?`<div style="font-size:12px;color:#6b7280;margin-top:6px;border-top:1px solid #1a1a1a;padding-top:6px">${val.nota}</div>`:''}
+          </div>`;
+        }).join('')
+    }
+  </div>
+
+  ${modalOpen?`<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+    <div class="modal-box">
+      <div style="font-family:'Bebas Neue';font-size:24px;margin-bottom:16px">REGISTRAR PESO</div>
+      <input type="date" class="field" value="${modalForm.fecha||todayKey()}" oninput="modalForm.fecha=this.value"/>
+      <input type="number" step="0.1" placeholder="Peso (kg)" class="field" value="${modalForm.peso||''}" oninput="modalForm.peso=this.value"/>
+      <input type="number" step="0.1" placeholder="% Grasa (opcional)" class="field" value="${modalForm.pctGrasa||''}" oninput="modalForm.pctGrasa=this.value"/>
+      <textarea placeholder="Nota (opcional)" class="field" rows="2" oninput="modalForm.nota=this.value" style="resize:none">${modalForm.nota||''}</textarea>
+      <div style="display:flex;gap:10px;margin-top:4px">
+        <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+        <button onclick="saveRegistro()" style="flex:2;background:#4ade80;border:none;border-radius:10px;padding:14px;color:#0a0a0a;font-family:'Bebas Neue';font-size:18px;cursor:pointer;letter-spacing:.05em">GUARDAR</button>
+      </div>
+    </div>
+  </div>`:''}`;
+}
+
+function viewComidas(){
+  const d = dayData();
+  const cH = d.comidas||{};
+  const totalKcal = Object.values(cH).filter(c=>c.consumida).reduce((s,c)=>s+(c.kcal||0),0);
+  const totalProt = Object.values(cH).filter(c=>c.consumida).reduce((s,c)=>s+(c.prot||0),0);
+  const totalCarbo = Math.round(totalKcal*0.25/4);
+
+  return `
+  <div class="hdr">
+    <div class="hdr-label" style="color:#fbbf24">NUTRICIÓN DE HOY</div>
+    <div class="hdr-title">COMIDAS</div>
+  </div>
+  <div style="padding:14px 14px 0">
+    <div class="card">
+      <div style="display:flex;justify-content:space-around">
+        ${svgRing(totalKcal,USER.calorias,'#f97316','kcal','',80)}
+        ${svgRing(totalProt,USER.prot_g,'#4ade80','Proteína','g',80)}
+        ${svgRing(Math.min(totalCarbo,USER.carbo_g),USER.carbo_g,'#60a5fa','Carbos','g',80)}
+      </div>
+      <div style="margin-top:10px;text-align:center;font-size:12px;color:${totalKcal>USER.calorias?'#f97316':'#6b7280'}">
+        ${USER.calorias-totalKcal>0?`Faltan ${USER.calorias-totalKcal} kcal`:`Excediste ${totalKcal-USER.calorias} kcal`}
+      </div>
+    </div>
+
+    ${COMIDAS.map(t=>{
+      const reg = cH[t.id]||{};
+      const consumida = reg.consumida||false;
+      const kcalDefault = t.p*4+t.c*4+t.g*9;
+      return `<div class="meal-row" style="border-color:${consumida?'#4ade8030':'#1f1f1f'}">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">
+          <div style="flex:1">
+            <div style="display:flex;gap:8px;align-items:center;margin-bottom:2px">
+              <span style="font-size:11px;color:#fbbf24;font-weight:600">${t.hora}</span>
+              <span style="font-size:14px;font-weight:600;color:${consumida?'#4ade80':'#e5e7eb'}">${t.nombre}</span>
+            </div>
+            <div style="font-size:11px;color:#4b5563;line-height:1.5">${t.ejemplo}</div>
+            <div style="font-size:10px;color:#374151;margin-top:2px">P:${t.p}g · C:${t.c}g · G:${t.g}g · ~${kcalDefault}kcal</div>
+          </div>
+          <span class="meal-check" onclick="toggleComida('${t.id}',${kcalDefault},${t.p})">${consumida?'✅':'⬜'}</span>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center">
+          <input type="number" placeholder="kcal real" value="${reg.kcalCustom||''}"
+            oninput="setKcalComida('${t.id}',this.value,${t.p})"
+            style="flex:1;background:#0a0a0a;border:1px solid #1a1a1a;border-radius:8px;padding:7px 10px;color:#e5e7eb;font-size:13px"/>
+          <span style="font-size:11px;color:#4b5563">kcal real</span>
+        </div>
+      </div>`;
+    }).join('')}
+
+    <div style="background:#0d1220;border:1px solid #60a5fa30;border-radius:14px;padding:14px 16px;margin-bottom:12px">
+      <div style="font-size:11px;color:#60a5fa;font-weight:700;margin-bottom:4px">💧 Meta de hidratación</div>
+      <div style="font-size:13px;color:#6b7280">3.6L entrenamiento · 3.6L descanso · Registra en "Hoy"</div>
+    </div>
+  </div>`;
+}
+
+function viewPlan(){
+  const tc = {fuerza:'#4ade80',mixto:'#818cf8',descanso:'#6b7280'};
+  const rutina = RUTINAS[activeDia];
+
+  let body = '';
+  if(planSubTab==='entreno'){
+    const dayBtns = DIAS.map(d=>`
+      <button onclick="setDia('${d}')" style="background:${d===activeDia?`${tc[RUTINAS[d].tipo]}20`:'#111'};border:1px solid ${d===activeDia?tc[RUTINAS[d].tipo]:'#1f1f1f'};border-radius:8px;padding:8px 2px;cursor:pointer;font-size:10px;font-weight:700;color:${d===activeDia?tc[RUTINAS[d].tipo]:'#6b7280'}">
+        ${d.slice(0,3).toUpperCase()}
+      </button>`).join('');
+
+    const exRows = rutina.ejercicios.length===0
+      ? `<div class="card" style="text-align:center;padding:30px">
+          <div style="font-size:32px;margin-bottom:10px">🌿</div>
+          <div style="font-size:14px;color:#6b7280">${activeDia==='Sábado'?'30–45 min caminata, yoga o movilidad suave':'Descanso completo. Duerme bien y recupérate.'}</div>
+         </div>`
+      : rutina.ejercicios.map((ex,i)=>`
+          <div class="ex-row" onclick="toggleEx(${i})">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div style="display:flex;gap:10px;align-items:center">
+                <span style="font-family:'Bebas Neue';font-size:16px;color:${tc[rutina.tipo]};min-width:20px">${i+1}</span>
+                <span style="font-size:13px;font-weight:500">${ex.n}</span>
+              </div>
+              <span style="font-size:12px;color:#4b5563">${ex.s}×${ex.r}</span>
+            </div>
+            ${exExpanded===i?`<div style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">
+              ${[['SERIES',ex.s],['REPS',ex.r],['DESCANSO',ex.d]].map(([l,v])=>`
+                <div style="background:#0a0a0a;border-radius:8px;padding:8px;text-align:center">
+                  <div style="font-size:9px;color:#374151;margin-bottom:2px">${l}</div>
+                  <div style="font-family:'Bebas Neue';font-size:16px;color:${tc[rutina.tipo]}">${v}</div>
+                </div>`).join('')}
+              <div style="grid-column:1/-1;background:#0a0f0a;border-radius:8px;padding:8px 10px;border-left:2px solid ${tc[rutina.tipo]}">
+                <div style="font-size:9px;color:${tc[rutina.tipo]};font-weight:700;margin-bottom:2px">💡 TÉCNICA</div>
+                <div style="font-size:11px;color:#6b7280">${ex.tip}</div>
+              </div>
+            </div>`:''}
+          </div>`).join('');
+
+    const cardioRow = rutina.cardio ? `<div class="card" style="background:#0d150d;border-color:#1a3020">
+      <div style="font-size:10px;color:#4ade80;font-weight:700;letter-spacing:.1em;margin-bottom:6px">🏃 CARDIO POST-ENTRENO</div>
+      <div style="font-size:13px;color:#d1d5db;line-height:1.6">${rutina.cardio}</div>
+    </div>` : '';
+
+    body = `<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:14px">${dayBtns}</div>
+    <div class="card" style="border-color:${tc[rutina.tipo]}30;margin-bottom:12px">
+      <div style="font-size:10px;color:${tc[rutina.tipo]};font-weight:700;letter-spacing:.1em">${activeDia.toUpperCase()}</div>
+      <div style="font-family:'Bebas Neue';font-size:24px">${rutina.label}</div>
+    </div>
+    ${exRows}${cardioRow}`;
+  }
+
+  if(planSubTab==='nutricion'){
+    body = [
+      {icon:'⚖️',t:'Déficit moderado',d:`${USER.calorias} kcal/día (déficit 350 kcal). Pérdida de ~0.35 kg/semana.`},
+      {icon:'🥩',t:'Proteína 214g/día',d:'2.1g/kg de peso. Protege tu masa muscular durante el déficit.'},
+      {icon:'🍚',t:'Carbos 185g/día',d:'Prioriza pre y post entreno. Combustible para rendir en gym.'},
+      {icon:'🥑',t:'Grasas 92g/día',d:'0.9g/kg. Aguacate, nueces, aceite oliva, huevos enteros.'},
+      {icon:'💧',t:'Agua 3.6L/día',d:'35ml/kg en reposo. +750ml en días de entrenamiento.'},
+    ].map(p=>`<div class="card" style="display:flex;gap:12px">
+      <span style="font-size:22px">${p.icon}</span>
+      <div><div style="font-size:13px;font-weight:700;margin-bottom:3px">${p.t}</div>
+      <div style="font-size:12px;color:#6b7280;line-height:1.6">${p.d}</div></div>
+    </div>`).join('');
+  }
+
+  if(planSubTab==='habitos'){
+    body = [
+      {cat:'😴 Sueño',items:['7–9h por noche — produces GH y reparas músculo mientras duermes','Misma hora siempre, incluso fines de semana','Sin pantallas 45 min antes — bloquean melatonina','Habitación fría 18–20°C y oscura']},
+      {cat:'📊 Seguimiento',items:['Pésate cada mañana en ayunas — usa el promedio semanal','Fotos cada 2 semanas: frente, lateral y espalda','Registra pesos y reps en cada sesión de gym','InBody cada 4–6 semanas para medir composición real']},
+      {cat:'🚫 Eliminar',items:['Alcohol — inhibe síntesis proteica hasta 72h','Ultraprocesados — calorías vacías que dan hambre a las 2h','Menos de 7.000 pasos diarios — muévete fuera del gym','Saltarte comidas — mantén estable el azúcar en sangre']},
+    ].map(h=>`<div class="card">
+      <div style="font-size:14px;font-weight:700;margin-bottom:10px">${h.cat}</div>
+      ${h.items.map(it=>`<div class="habit-item">${it}</div>`).join('')}
+    </div>`).join('');
+  }
+
+  return `
+  <div class="hdr" style="padding-bottom:0">
+    <div class="hdr-label" style="color:#4ade80">PLAN 12 SEMANAS</div>
+    <div class="hdr-title" style="margin-bottom:10px">ENTRENAMIENTO</div>
+    <div style="display:flex">
+      <button class="tab-sub ${planSubTab==='entreno'?'active':''}" onclick="setPlanTab('entreno')">Rutina</button>
+      <button class="tab-sub ${planSubTab==='nutricion'?'active':''}" onclick="setPlanTab('nutricion')">Nutrición</button>
+      <button class="tab-sub ${planSubTab==='habitos'?'active':''}" onclick="setPlanTab('habitos')">Hábitos</button>
+    </div>
+  </div>
+  <div style="padding:14px 14px 0">${body}</div>`;
+}
+
+function viewStats(){
+  const regs = Object.entries(DB).filter(([,v])=>v.peso).sort(([a],[b])=>a.localeCompare(b));
+  const entrenos = Object.values(DB).filter(v=>v.entreno).length;
+  const totalDias = Object.keys(DB).length;
+  const pesoAct = regs.length ? parseFloat(regs[regs.length-1][1].peso) : USER.pesoInicio;
+  const kgP = USER.pesoInicio - pesoAct;
+
+  const promedioSem = (()=>{
+    if(regs.length<2) return null;
+    const p0 = parseFloat(regs[0][1].peso);
+    const pN = parseFloat(regs[regs.length-1][1].peso);
+    const sem = Math.max(1,(new Date(regs[regs.length-1][0])-new Date(regs[0][0]))/(7*86400000));
+    return ((p0-pN)/sem).toFixed(2);
+  })();
+
+  return `
+  <div class="hdr">
+    <div class="hdr-label" style="color:#a78bfa">ANÁLISIS Y PROGRESO</div>
+    <div class="hdr-title">ESTADÍSTICAS</div>
+  </div>
+  <div style="padding:14px 14px 0">
+
+    <div class="card" style="background:#0d1220;border-color:#60a5fa30">
+      <div style="font-size:10px;color:#60a5fa;text-transform:uppercase;letter-spacing:.1em;margin-bottom:10px">InBody 16.01.2026 — Datos reales</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        ${[['Score InBody','86/100','#60a5fa'],['% Grasa medido','22.2%','#f97316'],['Masa muscular','42.5 kg','#4ade80'],['Grasa visceral','8 (límite)','#fbbf24'],['TMB medido','1.957 kcal','#a78bfa'],['Cintura-cadera','0.92','#fbbf24']].map(([l,v,c])=>`
+          <div class="stat-box"><div class="stat-label">${l}</div><div class="stat-val" style="color:${c}">${v}</div></div>`).join('')}
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-size:10px;color:#6b7280;text-transform:uppercase;letter-spacing:.1em;margin-bottom:12px">Tu progreso en la app</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        ${[['Días registrados',totalDias,'#4ade80'],['Entrenamientos',entrenos,'#60a5fa'],['kg totales',kgP>0?`↓${kgP.toFixed(1)}`:(`↑${Math.abs(kgP).toFixed(1)}`),kgP>0?'#4ade80':'#f97316'],['Pérd./semana',promedioSem?`${promedioSem} kg`:'—','#fbbf24']].map(([l,v,c])=>`
+          <div class="stat-box"><div class="stat-label">${l}</div><div class="stat-val" style="color:${c}">${v}</div></div>`).join('')}
+      </div>
+    </div>
+
+    <div class="card" style="background:#0d1a0d;border-color:#4ade8030">
+      <div style="font-size:10px;color:#4ade80;text-transform:uppercase;letter-spacing:.1em;margin-bottom:10px">Progreso al objetivo</div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+        <div><div style="font-size:11px;color:#6b7280">Inicio</div><div style="font-family:'Bebas Neue';font-size:28px;color:#f97316">${USER.pesoInicio} kg</div></div>
+        <div style="font-size:24px;color:#1f2f1f;align-self:center">→</div>
+        <div style="text-align:right"><div style="font-size:11px;color:#6b7280">Meta 15% grasa</div><div style="font-family:'Bebas Neue';font-size:28px;color:#4ade80">${USER.pesoObjetivo} kg</div></div>
+      </div>
+      ${progressBar(Math.max(0,kgP),USER.pesoInicio-USER.pesoObjetivo,'#4ade80',10)}
+      <div style="font-size:12px;color:#6b7280;margin-top:8px">Faltan ${Math.max(0,(USER.pesoInicio-USER.pesoObjetivo)-Math.max(0,kgP)).toFixed(1)} kg para el objetivo</div>
+    </div>
+
+    <div class="card">
+      <div style="font-size:10px;color:#6b7280;text-transform:uppercase;letter-spacing:.1em;margin-bottom:12px">Macros objetivo diarios</div>
+      <div style="display:flex;justify-content:space-around">
+        ${svgRing(USER.prot_g,USER.prot_g,'#4ade80','Proteína','g',72)}
+        ${svgRing(USER.carbo_g,USER.carbo_g,'#60a5fa','Carbos','g',72)}
+        ${svgRing(USER.grasa_g,USER.grasa_g,'#fbbf24','Grasas','g',72)}
+      </div>
+      <div style="margin-top:12px;text-align:center;font-family:'Bebas Neue';font-size:20px;color:#f97316">${USER.calorias} kcal/día</div>
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════
+// ACCIONES GLOBALES
+// ═══════════════════════════════════════════
+window.updateDay = function(obj){ Object.assign(DB[todayKey()]=(DB[todayKey()]||{}), obj); save(); rerender(); }
+window.toggleEx = function(i){ exExpanded = exExpanded===i?null:i; rerender(); }
+window.setDia = function(d){ activeDia=d; exExpanded=null; rerender(); }
+window.setPlanTab = function(t){ planSubTab=t; rerender(); }
+window.openModal = function(){ modalOpen=true; modalForm={fecha:todayKey(),peso:'',pctGrasa:'',nota:''}; rerender(); }
+window.closeModal = function(){ modalOpen=false; rerender(); }
+window.saveRegistro = function(){
+  if(!modalForm.peso) return;
+  DB[modalForm.fecha] = Object.assign({}, DB[modalForm.fecha]||{}, {peso:modalForm.peso, pctGrasa:modalForm.pctGrasa, nota:modalForm.nota});
+  save(); modalOpen=false; rerender();
+}
+window.toggleComida = function(id, kcalDef, protDef){
+  const d = dayData(); const cH = d.comidas||{};
+  const actual = cH[id]||{};
+  const nuevo = !actual.consumida;
+  DB[todayKey()].comidas = Object.assign({}, cH, {[id]: Object.assign({}, actual, {consumida:nuevo, kcal:actual.kcal||kcalDef, prot:actual.prot||protDef})});
+  save(); rerender();
+}
+window.setKcalComida = function(id, val, protDef){
+  const d = dayData(); const cH = d.comidas||{};
+  const kcal = parseInt(val)||0;
+  DB[todayKey()].comidas = Object.assign({}, cH, {[id]: Object.assign({}, cH[id]||{}, {kcalCustom:val, kcal, prot:Math.round(kcal*0.27), consumida:kcal>0})});
+  save(); rerender();
+}
+
+// ═══════════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════════
+function renderNav(){
+  document.getElementById('navbar').innerHTML = NAV.map(n=>`
+    <button class="nav-btn" onclick="navigate('${n.id}')">
+      <span class="nav-icon" style="opacity:${activeView===n.id?1:.35}">${n.icon}</span>
+      <span class="nav-label" style="color:${activeView===n.id?'#4ade80':'#4b5563'}">${n.label}</span>
+      ${activeView===n.id?'<div class="nav-dot"></div>':'<div style="height:3px"></div>'}
+    </button>`).join('');
+}
+
+function rerender(){
+  const views = {home:viewHoy, registro:viewRegistro, comidas:viewComidas, plan:viewPlan, stats:viewStats};
+  const scroll = document.getElementById('content').scrollTop;
+  document.getElementById('content').innerHTML = views[activeView]();
+  document.getElementById('content').scrollTop = scroll;
+  renderNav();
+}
+
+window.navigate = function(id){
+  activeView=id; exExpanded=null;
+  document.getElementById('content').scrollTop=0;
+  rerender();
+}
+
+// ═══════════════════════════════════════════
+// PWA SERVICE WORKER
+// ═══════════════════════════════════════════
+if('serviceWorker' in navigator){
+  const swCode = `
+    const CACHE='trafo-v1';
+    const ASSETS=['./'];
+    self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS))));
+    self.addEventListener('fetch',e=>e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).catch(()=>caches.match('./'))) ));
+  `;
+  const blob = new Blob([swCode],{type:'application/javascript'});
+  const swUrl = URL.createObjectURL(blob);
+  navigator.serviceWorker.register(swUrl).catch(()=>{});
+}
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+rerender();
+</script>
+</body>
+</html>
